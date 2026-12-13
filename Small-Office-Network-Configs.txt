@@ -1,0 +1,169 @@
+! ===============================================================
+! SMALL OFFICE NETWORK - ALL DEVICE CONFIGS (Cisco Packet Tracer)
+! Paste each section into that device's CLI tab.
+! ===============================================================
+
+! ===================== R1 =====================
+! R1 (Cisco 2911) - paste into the CLI tab
+! Cabling: G0/0 to SW1 G0/1, G0/1 to ISP G0/0
+enable
+conf t
+hostname R1
+interface g0/0
+ no shutdown
+interface g0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ ip nat inside
+interface g0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ ip nat inside
+interface g0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+ ip nat inside
+interface g0/0.99
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+interface g0/1
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool STAFF
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.30.10
+ip dhcp pool GUEST
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.30.10
+exit
+access-list 1 permit 192.168.0.0 0.0.255.255
+ip nat inside source list 1 interface g0/1 overload
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+ip access-list extended GUEST-IN
+ permit udp any any eq 67
+ permit udp 192.168.20.0 0.0.0.255 host 192.168.30.10 eq 53
+ deny ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255
+ deny ip 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255
+ deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255
+ permit ip 192.168.20.0 0.0.0.255 any
+exit
+interface g0/0.20
+ ip access-group GUEST-IN in
+exit
+ip domain-name office.local
+username admin secret Cisco123!
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+access-list 10 permit 192.168.10.0 0.0.0.255
+line vty 0 4
+ transport input ssh
+ login local
+ access-class 10 in
+line con 0
+ login local
+exit
+enable secret Class123!
+service password-encryption
+banner motd # Authorized access only #
+end
+copy running-config startup-config
+
+! ===================== SW1 =====================
+! SW1 (Cisco 2960-24TT) - paste into the CLI tab after typing: enable
+! Cabling: Fa0/1-2 staff PCs, Fa0/3-4 guest laptops, Fa0/5 SRV-Office, G0/1 to R1 G0/0
+enable
+conf t
+hostname SW1
+vlan 10
+ name STAFF
+vlan 20
+ name GUEST
+vlan 30
+ name SERVERS
+vlan 99
+ name MGMT
+vlan 999
+ name BLACKHOLE
+exit
+interface range fa0/1-2
+ switchport mode access
+ switchport access vlan 10
+interface range fa0/3-4
+ switchport mode access
+ switchport access vlan 20
+interface fa0/5
+ switchport mode access
+ switchport access vlan 30
+interface g0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+interface range fa0/6-24, g0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface range fa0/1-5
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+interface vlan 99
+ ip address 192.168.99.2 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.99.1
+ip domain-name office.local
+username admin secret Cisco123!
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+access-list 10 permit 192.168.10.0 0.0.0.255
+line vty 0 15
+ transport input ssh
+ login local
+ access-class 10 in
+line con 0
+ login local
+exit
+enable secret Class123!
+service password-encryption
+banner motd # Authorized access only #
+end
+copy running-config startup-config
+
+! ===================== ISP + HOSTS =====================
+! ISP (Cisco 2911) - paste into the CLI tab
+! Cabling: G0/0 to R1 G0/1, G0/1 to SRV-Internet
+enable
+conf t
+hostname ISP
+interface g0/0
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+interface g0/1
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+end
+copy running-config startup-config
+
+! ---------------------------------------------------------------
+! HOSTS (set these in each device's Desktop > IP Configuration)
+! ---------------------------------------------------------------
+! SRV-Office (static)
+!   IP 192.168.30.10  Mask 255.255.255.0  Gateway 192.168.30.1  DNS 192.168.30.10
+!   Services > DNS: ON, add A records:
+!     intranet.office.local -> 192.168.30.10
+!     www.example.com       -> 198.51.100.10
+!   Services > HTTP: ON
+!
+! SRV-Internet (static)
+!   IP 198.51.100.10  Mask 255.255.255.0  Gateway 198.51.100.1
+!   Services > HTTP: ON
+!
+! PC-Staff1, PC-Staff2, Guest1, Guest2
+!   IP Configuration: DHCP
