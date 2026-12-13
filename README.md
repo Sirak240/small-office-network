@@ -2,8 +2,7 @@
 
 A segmented, secured network for a small office, built and tested in Cisco Packet Tracer. Staff, guests and servers each get their own VLAN. Guests can use the internet but can't reach anything inside the office, and only staff can manage the network devices.
 
-![Network topology](screenshots/topology.png)
-
+![Network topology](Topology.png)
 ## What it does
 
 - **VLANs:** separate networks for Staff (VLAN 10), Guests (VLAN 20), Servers (VLAN 30) and Management (VLAN 99)
@@ -50,8 +49,7 @@ A segmented, secured network for a small office, built and tested in Cisco Packe
 | 5 | Guest opens `www.sirak.com` | ✅ Page loads (guests still get internet) |
 | 6 | SSH to SW1 from a staff PC | ✅ SW1 accepts the SSH session and shows its login prompt |
 
-Screenshots of each test are in the [`screenshots`](screenshots/) folder.
-
+Screenshots of each test are included in this repository.
 ## Troubleshooting notes
 
 - **First ping times out:** the first packet is lost while devices learn MAC addresses (ARP). Later pings succeed.
